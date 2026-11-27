@@ -219,10 +219,23 @@ task filterSMALLs {
 	command <<<
 		set -euo pipefail
 
+		# Mutect2 orders VCF sample columns alphabetically by sample name, not tumour/normal,
+		# so header lines are the only reliable way
+		tumorSample=$($BCFTOOLS_ROOT/bin/bcftools view -h ~{smallsVcfFile} | awk -F'=' '/^##tumor_sample=/ {print $2}')
+		if [ -z "$tumorSample" ]; then
+			echo "ERROR: no ##tumor_sample header line found in ~{smallsVcfFile}" >&2
+			exit 1
+		fi
+		tumorIndex=$($BCFTOOLS_ROOT/bin/bcftools query -l ~{smallsVcfFile} | awk -v t="$tumorSample" '$0 == t {print NR-1}')
+		if [ -z "$tumorIndex" ]; then
+			echo "ERROR: tumor sample '$tumorSample' not found among VCF samples in ~{smallsVcfFile}" >&2
+			exit 1
+		fi
+
 		$BCFTOOLS_ROOT/bin/bcftools norm --multiallelics - --fasta-ref ~{genome} ~{difficultRegions} ~{smallsVcfFile} | \
 		$BCFTOOLS_ROOT/bin/bcftools filter -i "TYPE='~{smallType}'" | \
 		$BCFTOOLS_ROOT/bin/bcftools filter -e "~{QUALfilter}" | \
-		$BCFTOOLS_ROOT/bin/bcftools filter -i "(FORMAT/AD[1:1])/(FORMAT/AD[1:0]+FORMAT/AD[1:1]) >= ~{VAF}" >~{outputFileNamePrefix}.~{smallType}.VAF.vcf
+		$BCFTOOLS_ROOT/bin/bcftools filter -i "(FORMAT/AD[${tumorIndex}:1])/(FORMAT/AD[${tumorIndex}:0]+FORMAT/AD[${tumorIndex}:1]) >= ~{VAF}" >~{outputFileNamePrefix}.~{smallType}.VAF.vcf
 
 		bgzip ~{outputFileNamePrefix}.~{smallType}.VAF.vcf
 		tabix -p vcf ~{outputFileNamePrefix}.~{smallType}.VAF.vcf.gz
