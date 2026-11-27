@@ -222,7 +222,7 @@ task filterSMALLs {
 		$BCFTOOLS_ROOT/bin/bcftools norm --multiallelics - --fasta-ref ~{genome} ~{difficultRegions} ~{smallsVcfFile} | \
 		$BCFTOOLS_ROOT/bin/bcftools filter -i "TYPE='~{smallType}'" | \
 		$BCFTOOLS_ROOT/bin/bcftools filter -e "~{QUALfilter}" | \
-		$BCFTOOLS_ROOT/bin/bcftools filter -i "(FORMAT/AD[0:1])/(FORMAT/AD[0:0]+FORMAT/AD[0:1]) >= ~{VAF}" >~{outputFileNamePrefix}.~{smallType}.VAF.vcf
+		$BCFTOOLS_ROOT/bin/bcftools filter -i "(FORMAT/AD[1:1])/(FORMAT/AD[1:0]+FORMAT/AD[1:1]) >= ~{VAF}" >~{outputFileNamePrefix}.~{smallType}.VAF.vcf
 
 		bgzip ~{outputFileNamePrefix}.~{smallType}.VAF.vcf
 		tabix -p vcf ~{outputFileNamePrefix}.~{smallType}.VAF.vcf.gz
